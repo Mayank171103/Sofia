@@ -1,0 +1,213 @@
+Project Type: Professional B2B AI Consulting Website
+Company Name: Sofia AI Consulting
+Industry: AI Consulting / Legal Technology (LegalTech)
+Target Audience: Law firms (small to mid-sized, partners, operations leaders)
+
+🎯 Website Goal
+
+Create a modern, high-trust consulting website that:
+
+Clearly explains Sofia AI Consulting’s AI solutions for law firms
+
+Demonstrates expertise and credibility
+
+Funnels visitors into booking a consultation
+
+Showcases a multi-tenant AI agent product for legal practices
+
+Encourages engagement via chat, contact forms, and support
+
+🧠 Brand Positioning & Tone
+
+Professional, modern, and authoritative
+
+Clear and non-technical language for legal professionals
+
+Trust-focused (security, confidentiality, reliability)
+
+Inspired by top AI consulting and SaaS companies
+
+Minimalist design with strong typography and calm colors (white, charcoal, soft blue)
+
+🏗️ Website Structure & Pages
+1️⃣ Home Page
+
+Hero Section
+
+Headline:
+“AI Agents Built for Modern Law Firms”
+
+Subheading:
+Automate client intake, answer FAQs instantly, and convert visitors into consultations.
+
+Primary CTA: Book a Free Consultation
+
+Secondary CTA: See How It Works
+
+Key Value Propositions
+
+AI-powered legal FAQ automation
+
+Firm-specific data & secure deployment
+
+Seamless appointment booking
+
+Multi-tenant architecture per law firm
+
+How It Works (3 Steps)
+
+Upload firm documents & FAQs
+
+AI agent answers client questions securely
+
+Qualified leads book consultations automatically
+
+Social Proof / Credibility
+
+“Built for confidentiality and compliance”
+
+“Designed specifically for law firms”
+
+Optional testimonial placeholders
+
+2️⃣ Solutions / Product Page
+
+Title: AI Agent for Law Firms
+
+Overview
+Describe a multi-tenant AI agent that:
+
+Answers prospect and client FAQs
+
+Uses firm-specific documents only
+
+Avoids legal advice, provides informational responses
+
+Books appointments directly with the firm
+
+Core Features
+
+Firm-specific AI knowledge base
+
+Secure data isolation per client
+
+Website chat widget
+
+Lead qualification & intake logic
+
+Appointment scheduling integration
+
+Admin dashboard for law firms
+
+Future Channels
+
+Email
+
+WhatsApp
+
+Client portals
+
+3️⃣ How It Works Page
+
+Explain deployment and onboarding:
+
+Setup & customization
+
+Data ingestion (documents, FAQs)
+
+Configuration per firm
+
+Ongoing support & optimization
+
+Include diagrams or illustrations.
+
+4️⃣ About Sofia AI Consulting
+
+Mission
+Helping law firms modernize client engagement using secure AI.
+
+Why Sofia AI Consulting
+
+AI + legal-specific expertise
+
+Custom solutions, not generic chatbots
+
+Privacy-first, secure architecture
+
+Optional founder / team section.
+
+5️⃣ Contact Us Page
+
+Contact Options
+
+Contact form (Name, Firm Name, Email, Message)
+
+Email address
+
+Calendar booking embed
+
+CTA:
+“Let’s build your AI intake system.”
+
+6️⃣ Support Page
+
+Support Features
+
+Knowledge base / FAQs
+
+How to use the AI agent
+
+Troubleshooting
+
+Submit a support request form
+
+Support CTA
+
+“Need help? Contact our support team.”
+
+🤖 AI & Functional Features to Include
+
+AI chat widget on all pages
+
+Appointment booking integration (Calendly-style)
+
+Multi-tenant architecture explanation
+
+Secure data handling messaging
+
+Admin access explanation for law firms
+
+Lead capture & qualification logic
+
+SEO-optimized headings and metadata
+
+🎨 Design Requirements
+
+Clean, modern SaaS layout
+
+Large headings, readable fonts
+
+Subtle animations
+
+Responsive (desktop, tablet, mobile)
+
+Accessibility-friendly
+
+🔍 SEO Focus
+
+Target keywords:
+
+AI consulting for law firms
+
+Legal AI chatbot
+
+AI intake for law firms
+
+Law firm automation
+
+Legal tech AI solutions
+
+✅ Final Instruction
+
+Generate the full website layout, copy, and page structure based on the above requirements.
+Ensure the site feels premium, trustworthy, and tailored to legal professionals.
