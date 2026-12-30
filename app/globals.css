@@ -129,9 +129,10 @@ mark{background:linear-gradient(100deg,#7c3aed,#c2410c);color:#fff;border-radius
 .shot .open{position:absolute;right:10px;bottom:10px;border-radius:99px;background:linear-gradient(100deg,#7c3aed,#c2410c);padding:7px 14px;font-size:.78rem;font-weight:700}
 .concepts figcaption{margin-top:12px;color:var(--mute);font-size:.82rem;text-align:left}.concepts figcaption b{color:var(--fg);margin-right:6px}
 .live .concepts figure{transform:rotateY(calc((1 - var(--n))*13deg)) translateZ(calc((var(--n) - 1)*(var(--n) - 1)*-40px))}.live .concepts figure:hover{transform:translateY(-12px) scale(1.04)}
-.intro{position:fixed;inset:0;z-index:50;background:radial-gradient(60% 60% at 50% 40%,#2a1250,#0a0612 70%);display:flex;justify-content:center;align-items:flex-end;text-align:center;padding-bottom:12vh;transition:opacity .9s ease .15s}
-.intro.leaving{opacity:0;pointer-events:none}.intro.leaving canvas{transform:scale(2.4);opacity:0}.intro.leaving>div{opacity:0}
-.intro canvas{transform-origin:50% 40%;transition:transform 1.1s cubic-bezier(.6,0,.3,1),opacity .9s ease}.intro>div{transition:opacity .3s}
+.intro{position:fixed;inset:0;z-index:50;display:flex;justify-content:center;align-items:flex-end;text-align:center;padding-bottom:12vh}
+.intro::before{content:'';position:absolute;inset:0;background:radial-gradient(60% 60% at 50% 40%,#2a1250,#0a0612 70%);transition:opacity 1.1s ease}
+.intro.leaving::before,.intro.arrived::before{opacity:0}.intro.leaving,.intro.arrived{pointer-events:none}.intro.leaving>div,.intro.arrived>div{opacity:0}
+.intro canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .6s ease}.intro.arrived canvas{opacity:0}.intro>div{transition:opacity .3s}
 .intro canvas{position:absolute;inset:0;width:100%;height:100%}.intro>div{position:relative}.intro>div>p:last-child{margin-top:18px;letter-spacing:.34em;text-transform:uppercase;font-size:.7rem}
 .at1 .bubble{display:none}
 @media(max-width:800px){.live .chaos{justify-content:flex-start}.story.live canvas.glass{top:-128px;left:-20px;height:calc(100% + 144px)}
@@ -146,3 +147,4 @@ mark{background:linear-gradient(100deg,#7c3aed,#c2410c);color:#fff;border-radius
 /* fade the pinned story into the page below so there is no hard edge */
 .live .stage::after{content:'';position:absolute;inset:auto 0 0;height:16svh;background:linear-gradient(transparent,var(--bg));pointer-events:none}
 .live .ch,.bubble,.dots{z-index:2}.live .stage>canvas{z-index:0}
+.story.live>.stage>canvas:not(.glass){transition:opacity .6s ease}.story.live:not(.arrived)>.stage>canvas:not(.glass){opacity:0}

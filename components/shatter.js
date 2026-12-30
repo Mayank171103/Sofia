@@ -8,9 +8,10 @@ export function createShatter(canvas) {
   const g = canvas.getContext('2d'), art = document.createElement('canvas'), a = art.getContext('2d');
   let W = 0, H = 0, dpr = 1, cells = [], rays = [], hit = [0, 0], shown = 0, start = 0, began = 0, stage = 0;
   const born = [];
+  let chips = [], total = ITEMS.length;
   let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const resize = () => {
-    W = canvas.clientWidth; H = canvas.clientHeight; dpr = Math.min(devicePixelRatio, 1.5);
+    W = canvas.clientWidth; H = canvas.clientHeight; total = W < 800 ? 8 : 14; dpr = Math.min(devicePixelRatio, 1.5);
     canvas.width = art.width = W * dpr; canvas.height = art.height = H * dpr;
     // Shared, jittered polar grid around the impact point, so neighbouring shards fit exactly.
     seed = 5; hit = [W * 0.54, H * 0.54];
@@ -26,6 +27,8 @@ export function createShatter(canvas) {
       if (bw <= 0 || bh <= 0) continue;
       cells.push({ pts, cx, cy, bx, by, bw, bh, ring: i, spin: (rnd() - 0.5) * 2.6, push: 0.6 + rnd(), flip: rnd() * 5 });
     }
+    // Small splinters thrown out from the impact point.
+    chips = Array.from({ length: W < 800 ? 45 : 110 }, () => { const an = rnd() * 6.283, r = rnd() * 130, sp = 120 + rnd() * 620; return { x: hit[0] + Math.cos(an) * r, y: hit[1] + Math.sin(an) * r, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 160, size: 2 + rnd() * 8, spin: (rnd() - 0.5) * 14, at: rnd() * 0.12 }; });
   };
   const box = (x, y, w, h, r, fill, stroke) => { a.beginPath(); a.roundRect(x, y, w, h, r); a.fillStyle = fill; a.fill(); if (stroke) { a.strokeStyle = stroke; a.lineWidth = 1.2; a.stroke(); } };
   const text = (s, x, y, size, color, weight = 600, align = 'left') => { a.font = `${weight} ${size}px 'Space Grotesk Variable', system-ui, sans-serif`; a.fillStyle = color; a.textAlign = align; a.fillText(s, x, y); };
@@ -33,20 +36,20 @@ export function createShatter(canvas) {
   const paint = (now) => {
     a.setTransform(dpr, 0, 0, dpr, 0, 0); a.clearRect(0, 0, W, H);
     const small = W < 800, pw = Math.min(W - 24, 860), ph = Math.min(H * (small ? 0.66 : 0.68), 560), px = (W - pw) / 2, py = H - ph - (small ? 20 : 34);
-    const stress = clamp(shown / ITEMS.length);
+    const stress = clamp(shown / total);
     a.shadowColor = `rgba(251,146,60,${stress * 0.6})`; a.shadowBlur = 60 * stress;
     box(px, py, pw, ph, 22, '#170d28', `rgba(196,167,255,.35)`); a.shadowBlur = 0;
     text('INBOX · CALLS · FOLLOW-UPS', px + 22, py + 33, small ? 11 : 13, '#b3a9c9', 700);
-    const count = shown >= ITEMS.length ? '99+' : String(shown * 5);
+    const count = shown >= total ? '99+' : String(shown * 5);
     box(px + pw - 122, py + 14, 104, 30, 15, stress > 0.5 ? '#b91c1c' : '#3b2360'); text(`${count} unread`, px + pw - 70, py + 34, 13, '#fff', 700, 'center');
     a.save(); a.beginPath(); a.rect(px, py + 54, pw, ph - 54); a.clip();
-    const cols = small ? 1 : 2, cw = small ? pw - 40 : pw * 0.56, ch = 58;
+    const cols = small ? 1 : 2, cw = small ? pw - 40 : (pw - 56) / 2;
+    const rows = Math.ceil(total / cols), step = Math.min((ph - 74) / rows, 70), ch = Math.min(58, step - 6);
     for (let i = 0; i < shown; i++) {
-      const [kind, title, sub] = ITEMS[i], age = clamp((now - born[i]) / 260), drop = 1 - Math.pow(1 - age, 3);
-      const col = i % cols, row = Math.floor(i / cols), rows = Math.ceil(ITEMS.length / cols);
-      const step = Math.min((ph - 140) / (rows - 1), 66);
-      const x = px + 20 + (cols === 1 ? 0 : col * (pw - cw - 40)) + Math.sin(i * 7.3) * 14, y = py + 66 + row * step + Math.cos(i * 3.1) * 8;
-      a.save(); a.translate(x + cw / 2, y + ch / 2 - (1 - drop) * 140); a.rotate(Math.sin(i * 4.7) * 0.035 + (1 - drop) * 0.2); a.scale(1 + (1 - drop) * 0.35, 1 + (1 - drop) * 0.35); a.globalAlpha = age;
+      const [kind, title, sub] = ITEMS[i], age = clamp((now - born[i]) / 320), drop = 1 - Math.pow(1 - age, 3);
+      const col = i % cols, row = Math.floor(i / cols);
+      const x = px + 20 + col * (cw + 16), y = py + 62 + row * step;
+      a.save(); a.translate(x + cw / 2, y + ch / 2 - (1 - drop) * 140); a.rotate(Math.sin(i * 4.7) * 0.012 + (1 - drop) * 0.2); a.scale(1 + (1 - drop) * 0.35, 1 + (1 - drop) * 0.35); a.globalAlpha = age;
       a.shadowColor = 'rgba(0,0,0,.55)'; a.shadowBlur = 20; a.shadowOffsetY = 8;
       box(-cw / 2, -ch / 2, cw, ch, 14, '#2a1a46', 'rgba(196,167,255,.3)'); a.shadowBlur = 0; a.shadowOffsetY = 0;
       box(-cw / 2 + 10, -18, 36, 36, 11, TINT[kind]); text(kind.slice(0, 1), -cw / 2 + 28, 6, 16, '#170d28', 800, 'center');
@@ -64,38 +67,55 @@ export function createShatter(canvas) {
     // One scroll brings the visitor here; the pile-up and the break then play on the clock.
     if (!start) start = ms;
     const run = ms - start;
-    const want = Math.min(ITEMS.length, Math.floor(clamp(run / 850) * ITEMS.length) + 3);
+    const want = Math.min(total, Math.floor(clamp(run / 1300) * total) + 1);
     while (shown < want) { born[shown] = ms; shown++; }
-    if (!began && run > 1150) began = ms;
+    // 0-1.3s messages land, then they hold still to be read, then the glass gives way.
+    if (!began && run > 2500) began = ms;
     const since = began ? ms - began : 0;
-    const crack = clamp(since / 180), burst = clamp((since - 220) / 750);
+    const crack = clamp(since / 420), fall = Math.max(0, since - 560) / 1000; // seconds since the glass let go
+    const burst = clamp(fall / 1.9);
     if (began && stage < 1) { stage = 1; sfx.crack(); }
     if (burst > 0 && stage < 2) { stage = 2; sfx.shatter(); }
-    if (burst === 0) paint(ms);
+    if (fall === 0) paint(ms);
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     if (burst > 0) {
       // What is left behind once the noise is gone.
-      const k = clamp(burst * 1.8);
+      const k = clamp((fall - 0.6) / 0.8);
       const glow = g.createRadialGradient(W / 2, H * 0.55, 0, W / 2, H * 0.55, W * 0.45); glow.addColorStop(0, `rgba(168,85,247,${0.5 * k})`); glow.addColorStop(1, 'rgba(168,85,247,0)');
       g.fillStyle = glow; g.fillRect(0, 0, W, H);
       g.globalAlpha = k; g.textAlign = 'center';
       g.font = `italic 400 ${Math.min(W * 0.14, 110)}px 'Instrument Serif', Georgia, serif`; g.fillStyle = '#f2eefa'; g.fillText('All handled.', W / 2, H * 0.55);
       g.font = `500 ${W < 800 ? 14 : 18}px 'Space Grotesk Variable', system-ui`; g.fillStyle = '#b3a9c9'; g.fillText('Keep scrolling to see how.', W / 2, H * 0.55 + 46); g.globalAlpha = 1;
     }
-    const shake = burst === 0 ? clamp((run - 500) / 600) * 2 + (began ? 6 : 0) : 0;
+    const shake = began && fall === 0 ? 5 * (1 - crack) : 0; // a jolt on impact, then stillness
     const sx = Math.sin(ms / 23) * shake, sy = Math.cos(ms / 31) * shake;
-    if (burst <= 0) g.drawImage(art, sx, sy, W, H);
-    else if (burst < 1) for (const c of cells) {
-      const e = 1 - Math.pow(1 - clamp(burst * 1.25 - c.ring * 0.04), 2.2); if (e >= 1) continue;
-      const dx = c.cx - hit[0], dy = c.cy - hit[1], d = Math.hypot(dx, dy) || 1, z = 1 + e * c.push * 0.9;
-      g.save(); g.globalAlpha = 1 - clamp((e - 0.55) / 0.45);
-      g.translate(c.cx + (dx / d) * e * 520 * c.push, c.cy + (dy / d) * e * 380 * c.push + e * e * 260);
-      g.rotate(e * c.spin); g.scale(z * Math.cos(e * c.flip * 0.5), z); g.translate(-c.cx, -c.cy);
-      path(g, c.pts); g.save(); g.clip(); g.drawImage(art, c.bx * dpr, c.by * dpr, c.bw * dpr, c.bh * dpr, c.bx, c.by, c.bw, c.bh); g.restore();
-      g.strokeStyle = `rgba(235,222,255,${0.85 - e * 0.5})`; g.lineWidth = 1; g.stroke(); g.restore();
+    if (fall === 0) g.drawImage(art, sx, sy, W, H);
+    else if (burst < 1) {
+      for (const c of cells) {
+        // The break travels outwards from the impact, so inner pieces drop first.
+        const u = fall - c.ring * 0.07 - c.spin * 0.02;
+        const tm = Math.max(0, u), dx = c.cx - hit[0], dy = c.cy - hit[1], d = Math.hypot(dx, dy) || 1;
+        const speed = (260 * c.push) / (1 + c.ring * 0.35);
+        const x = c.cx + (dx / d) * speed * tm, y = c.cy + (dy / d) * speed * 0.6 * tm - 90 * c.push * tm + 0.5 * 1150 * tm * tm;
+        if (y - c.bh > H) continue;
+        const tumble = tm * (1.5 + c.flip * 0.6), face = Math.cos(tumble);
+        g.save(); g.globalAlpha = c.ring >= 4 ? 1 - clamp(tm / 0.45) : 1 - clamp((tm - 1.1) / 0.6); // the big outer panes clear first
+        g.translate(x, y); g.rotate(tm * c.spin * 1.4); g.scale(Math.sign(face || 1) * Math.max(0.12, Math.abs(face)), 1 + tm * 0.12 * c.push); g.translate(-c.cx, -c.cy);
+        path(g, c.pts); g.save(); g.clip(); g.drawImage(art, c.bx * dpr, c.by * dpr, c.bw * dpr, c.bh * dpr, c.bx, c.by, c.bw, c.bh);
+        // Light catches each pane as it turns.
+        g.fillStyle = `rgba(226,210,255,${0.04 + Math.pow(Math.abs(Math.sin(tumble)), 3) * 0.3})`; g.fill(); g.restore();
+        g.strokeStyle = 'rgba(245,236,255,.75)'; g.lineWidth = 1.2; g.stroke(); g.restore();
+      }
+      g.fillStyle = '#efe6ff';
+      for (const p of chips) {
+        const tm = fall - p.at; if (tm <= 0) continue;
+        const x = p.x + p.vx * tm, y = p.y + p.vy * tm + 0.5 * 1150 * tm * tm; if (y > H) continue;
+        g.save(); g.globalAlpha = 0.85 * (1 - clamp((tm - 0.7) / 0.8)); g.translate(x, y); g.rotate(p.spin * tm);
+        g.beginPath(); g.moveTo(-p.size / 2, 0); g.lineTo(p.size / 2, -p.size / 4); g.lineTo(0, p.size / 2); g.fill(); g.restore();
+      }
     }
-    if (crack > 0 && burst < 0.25) {
-      g.save(); g.globalAlpha = 1 - burst * 4; g.translate(sx, sy);
+    if (crack > 0 && fall < 0.12) {
+      g.save(); g.globalAlpha = 1 - fall / 0.12; g.translate(sx, sy);
       g.beginPath(); g.arc(hit[0], hit[1], crack * Math.max(W, H), 0, 7); g.clip();
       g.strokeStyle = '#f5ecff'; g.shadowColor = '#fb923c'; g.shadowBlur = 12; g.lineWidth = 1.5;
       for (let k = 0; k < rays[0].length; k++) { g.beginPath(); rays.forEach((r, i) => (i ? g.lineTo(...r[k]) : g.moveTo(...r[k]))); g.stroke(); }
@@ -105,7 +125,7 @@ export function createShatter(canvas) {
       g.fillStyle = flash; g.globalAlpha = (1 - crack) * 0.9; g.fillRect(hit[0] - 120, hit[1] - 120, 240, 240);
       g.restore();
     }
-    return burst;
+    return fall;
   }
   return { draw, reset: () => { shown = 0; start = 0; began = 0; stage = 0; } };
 }

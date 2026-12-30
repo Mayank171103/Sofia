@@ -31,10 +31,11 @@ const SPAN = START.at(-1) + 0.3;
 const HEIGHT = `${Math.round(SPAN * 68 + 100)}svh`; // about one scroll gesture per chapter
 
 export default function Story() {
-  const root = useRef(null), canvas = useRef(null), glass = useRef(null), entered = useRef(false);
+  const root = useRef(null), canvas = useRef(null), glass = useRef(null), guideRef = useRef(null);
   const [live, setLive] = useState(false);
   const [now, setNow] = useState(0);
   const [shown, setShown] = useState(false);
+  const [here, setHere] = useState(false);
 
   useEffect(unlockOnGesture, []);
 
@@ -46,7 +47,7 @@ export default function Story() {
   useEffect(() => {
     let guide, dead = false, raf = 0, last = -1;
     const shatter = createShatter(glass.current);
-    createGuide(canvas.current, !live).then((g) => { if (dead) g?.dispose(); else guide = g; });
+    createGuide(canvas.current, !live).then((g) => { if (dead) g?.dispose(); else guide = guideRef.current = g; });
     const tick = (ms) => {
       const el = root.current;
       if (live) {
@@ -57,15 +58,15 @@ export default function Story() {
         el.style.setProperty('--t', t.toFixed(3));
         if (i !== last) { if (last >= 0 && i === START.length - 1) sfx.chime(); if (i !== 1) shatter.reset(); last = i; setNow(i); }
         if (box.bottom > 0) {
-          const broke = i === 1 && shatter.draw(ms) > 0.05;
+          const broke = i === 1 && shatter.draw(ms) > 0;
           if (i === 1) el.classList.toggle('broke', broke);
-          if (entered.current) guide?.render(ms / 1000, i, broke);
+          guide?.render(ms / 1000, i, broke);
         }
-      } else if (entered.current) guide?.render(0, 0);
+      } else guide?.render(0, 0);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => { dead = true; cancelAnimationFrame(raf); guide?.dispose(); };
+    return () => { dead = true; cancelAnimationFrame(raf); guideRef.current = null; guide?.dispose(); };
   }, [live]);
 
   const ch = (i, extra = '') => `ch ${extra} ${!live || now === i ? 'on' : ''}`;
@@ -75,8 +76,8 @@ export default function Story() {
   };
 
   return (
-    <section className={`story ${live ? 'live' : ''} ${shown ? 'entered' : ''} at${now}`} style={live ? { height: HEIGHT } : undefined} ref={root} aria-label="How Sofia AI helps">
-      <Intro onEnter={() => { entered.current = true; setShown(true); }} />
+    <section className={`story ${live ? 'live' : ''} ${shown ? 'entered' : ''} ${here ? 'arrived' : ''} at${now}`} style={live ? { height: HEIGHT } : undefined} ref={root} aria-label="How Sofia AI helps">
+      <Intro onEnter={() => setShown(true)} onArrive={() => setHere(true)} getTargets={(n) => guideRef.current?.silhouette(n)} />
       <div className="stage">
         <div className="aurora" aria-hidden="true" />
         <canvas ref={canvas} aria-hidden="true" />

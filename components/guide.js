@@ -1,6 +1,7 @@
 // "Sofia": an original 3D guide built from primitives, so there are no model files to download.
 export async function createGuide(canvas, still) {
   const THREE = await import('three');
+  const { MeshSurfaceSampler } = await import('three/examples/jsm/math/MeshSurfaceSampler.js');
   const { RoomEnvironment } = await import('three/examples/jsm/environments/RoomEnvironment.js');
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch { return null; }
@@ -75,16 +76,15 @@ export async function createGuide(canvas, still) {
   const WIDE = [[0.25, -0.02, 1], [0.3, -0.2, 0.7], [-0.27, 0, 0.95], [0.38, 0.2, 0.42], [0.27, -0.03, 0.95], [0, 0.2, 0.62]];
   const TALL = [[0, 0.17, 0.7], [0.26, -0.3, 0.45], [0.27, 0.22, 0.42], [0.27, 0.23, 0.38], [0.27, 0.22, 0.42], [0, 0.18, 0.64]];
   const goal = new THREE.Vector3(); let first = true, last = 0;
-  if (!still) { robot.position.set(0, -11, -6); robot.scale.setScalar(0.1); }
 
   const render = (t, chapter, calm) => {
     const worried = chapter === 1 && !calm;
     const vh = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z, vw = vh * camera.aspect;
     const [x, y, s] = (wide ? WIDE : TALL)[chapter];
     goal.set(x * vw, y * vh + Math.sin(t * 1.6) * 0.14, 0);
-    const dt = Math.min(0.1, t - last); last = t;
-    const k = still ? 1 : 1 - Math.exp(-dt * 4.5); // same glide speed at any frame rate
-    if (first && !still) { robot.rotation.y = -6; first = false; }
+    const dt = Math.max(0, Math.min(0.1, t - last)); last = t;
+    const k = still || first ? 1 : 1 - Math.exp(-dt * 4.5); // same glide speed at any frame rate
+    first = false;
     robot.position.lerp(goal, k);
     const size = s * (wide ? Math.min(1, camera.aspect / 1.55) : 0.85);
     robot.scale.setScalar(robot.scale.x + (size - robot.scale.x) * k);
@@ -105,5 +105,21 @@ export async function createGuide(canvas, still) {
     renderer.render(scene, camera);
   };
   const dispose = () => { ro.disconnect(); removeEventListener('pointermove', move); scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); pmrem.dispose(); renderer.dispose(); };
-  return { render, dispose };
+  // Screen positions (CSS px) and colours of points on Sofia's surface, in her opening pose.
+  const silhouette = (n) => {
+    first = true; render(performance.now() / 1000, 0); scene.updateMatrixWorld(true); // snap to the opening pose
+    const parts = []; robot.traverse((o) => { if (!o.isMesh || o === ring) return; o.geometry.computeBoundingSphere(); const s = o.getWorldScale(new THREE.Vector3()).x; parts.push({ o, area: (o.geometry.boundingSphere.radius * s) ** 2 }); });
+    const total = parts.reduce((s, p) => s + p.area, 0), box = canvas.getBoundingClientRect(), v = new THREE.Vector3(), out = [];
+    for (const { o, area } of parts) {
+      const sampler = new MeshSurfaceSampler(o).build();
+      const color = o.material === dark ? '#4c2a85' : o.material === hairMat ? '#a855f7' : o.material === glow ? '#ffb066' : o.material === eyeMat ? '#7df3ff' : '#e9e2fb';
+      for (let i = Math.max(3, Math.round((n * area) / total)); i > 0; i--) {
+        sampler.sample(v); o.localToWorld(v);
+        const depth = v.z; v.project(camera);
+        out.push({ x: box.left + ((v.x + 1) / 2) * box.width, y: box.top + ((1 - v.y) / 2) * box.height, z: depth, color });
+      }
+    }
+    return out.sort((a, b) => a.z - b.z); // nearer points are painted last
+  };
+  return { render, silhouette, dispose };
 }
