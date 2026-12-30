@@ -1,0 +1,114 @@
+[
+ {
+  "group": "General",
+  "items": [
+   [
+    "What does Sofia AI Consulting do?",
+    "We offer three individual, specialized services: custom business automation, website & app development, and SEO + GEO (search and generative engine optimization). Each is a standalone service — you hire us for exactly what your business needs, not a bundle."
+   ],
+   [
+    "Who is this for?",
+    "Our services are built for businesses — law firms, clinics, agencies, real estate firms, consultants, and local businesses — that rely on their website to generate leads and want to stop losing time to repetitive manual work."
+   ],
+   [
+    "How is this different from hiring a web agency or freelancer?",
+    "Most agencies spread themselves across everything and do an average job at each. We treat every service — automation, website & apps, SEO/GEO — as its own specialty, done properly, whether you hire us for one of them or several."
+   ],
+   [
+    "Do I need all three services, or can I start with one?",
+    "You can hire us for just one service — there's no requirement to bundle. Many clients start with a website, then add automation or SEO/GEO separately later if it makes sense for them."
+   ]
+  ]
+ },
+ {
+  "group": "Business Automation",
+  "items": [
+   [
+    "What is business process automation?",
+    "It's using software to handle repetitive tasks automatically — like sending follow-up emails, syncing leads between tools, or scheduling reminders — so your team spends less time on manual, repeatable work."
+   ],
+   [
+    "What kinds of tasks can be automated for my business?",
+    "Common examples include lead follow-up sequences, appointment reminders, data entry between your CRM and other tools, internal approvals, and reporting. We build around your specific process rather than offering a fixed template."
+   ],
+   [
+    "Do I need technical staff to use automation tools you build?",
+    "No. We handle the setup and configuration. Once it's running, your team interacts with it through simple, everyday tools — no coding or technical maintenance required on your end."
+   ],
+   [
+    "How do you decide what to automate for my business?",
+    "We start by reviewing your current workflow, identify where time is being lost to repetitive manual steps, and prioritize automating the parts that save the most time or reduce the most errors."
+   ],
+   [
+    "Will automation replace my staff?",
+    "No — it removes repetitive busywork so your team can focus on higher-value work like client relationships, casework, or sales, instead of manual data entry and follow-ups."
+   ]
+  ]
+ },
+ {
+  "group": "Website & Apps",
+  "items": [
+   [
+    "What's included in a custom-built website?",
+    "A custom design matching your brand, mobile-friendly and fast-loading pages, clear calls-to-action built to convert visitors into leads, and an easy way to update content yourself without needing a developer."
+   ],
+   [
+    "Do you build apps, or just websites?",
+    "Both. Alongside marketing websites, we build custom web and mobile apps — client portals, booking tools, internal dashboards — tailored to how your business actually runs."
+   ],
+   [
+    "How long does it take to build a website or app?",
+    "Timelines vary by scope. Most business websites are completed within a few weeks from content and design approval to launch; custom apps take longer depending on complexity."
+   ],
+   [
+    "Will my website work well on mobile phones?",
+    "Yes. Every site we build is designed mobile-first, since most visitors will find and browse your site from a phone before ever using a desktop."
+   ],
+   [
+    "Do I need to know how to code to update my website afterward?",
+    "No. We set your site up so you can update text, images, and basic content yourself through a simple content editor — no coding required."
+   ]
+  ]
+ },
+ {
+  "group": "SEO & GEO",
+  "items": [
+   [
+    "What is SEO and why does my business need it?",
+    "SEO is the process of optimizing your website so it ranks higher in Google search results for terms your potential clients are actually searching for. Without it, even a great website can stay invisible to new clients."
+   ],
+   [
+    "What is GEO?",
+    "GEO (Generative Engine Optimization) is the practice of optimizing your online content so AI tools like ChatGPT, Google AI Overviews, Perplexity, and Gemini understand your business well enough to recommend it directly in their answers."
+   ],
+   [
+    "How is GEO different from SEO?",
+    "SEO helps your website rank in traditional search results that people click through to. GEO helps your business get mentioned or recommended directly inside AI-generated answers, where the user may never click through to a website at all."
+   ],
+   [
+    "How long does SEO take to show results?",
+    "Most businesses start seeing measurable improvement within 3–6 months, since search engines need time to re-crawl and re-rank updated content. SEO is a long-term investment, not an instant fix."
+   ],
+   [
+    "What does your SEO & GEO service actually include?",
+    "Keyword research based on real client search behavior, on-page optimization of titles and content, technical improvements like page speed, local SEO to reach nearby clients, content structured so AI tools can understand and recommend your business, and regular reporting so you can track real progress."
+   ],
+   [
+    "Is local SEO different from regular SEO?",
+    "Yes. Local SEO focuses specifically on ranking for searches in your area — like \"[service] near me\" — through tools like Google Business Profile optimization, local citations, and location-based content, which is critical for most service-based businesses."
+   ],
+   [
+    "Why does GEO matter for my business right now?",
+    "More people are asking AI assistants for recommendations instead of searching Google directly. If your business isn't structured in a way AI tools can understand and trust, competitors who are visible in those answers get chosen instead."
+   ],
+   [
+    "Can I do SEO without GEO, or do I need both?",
+    "You can do either alone, but they work best together — SEO keeps you visible in traditional search, while GEO keeps you visible as more searches shift toward AI-generated answers. That's why we deliver them as one combined service."
+   ],
+   [
+    "How do I know SEO and GEO are actually working?",
+    "You'll receive regular reports showing changes in search rankings, website traffic, lead volume, and how often and accurately AI platforms mention your business — so results are measured, not just promised."
+   ]
+  ]
+ }
+]

@@ -1,6 +1,6 @@
 node_modules
-dist
-.DS_Store
-server/public
-vite.config.ts.*
-*.tar.gz
+.next
+next-env.d.ts
+*.zip
+.vercel
+.env*
