@@ -1,4 +1,4 @@
-// Scroll-driven "busywork" scene: an inbox floods, the glass cracks, then breaks apart.
+// "Busywork" scene: an inbox floods, the glass cracks, then breaks apart.
 import { sfx } from '../lib/sound';
 const ITEMS = [['CALL', 'Missed call', 'Unknown number · 9:02'], ['CHAT', '“Are you open Saturday?”', 'Website · same question again'], ['MAIL', 'Re: Re: Re: quote', '“Any update on this?”'], ['TASK', 'Copy lead into CRM', 'Due yesterday'], ['CAL', 'Reschedule request', 'Tomorrow 10:00'], ['BILL', 'Invoice overdue', 'Reminder not sent'], ['CALL', 'Call back!', 'Third attempt'], ['MAIL', 'New enquiry', 'Waiting 3 days'], ['TASK', 'Update the sheet', 'Numbers don’t match'], ['CAL', 'No-show', 'Reminder was forgotten'], ['CHAT', '“Did you get my form?”', 'WhatsApp'], ['TASK', 'Weekly report', 'Due in 1 hour'], ['MAIL', '37 unread emails', 'And counting'], ['CAL', 'Double booking', 'Two clients, one slot'], ['CALL', 'Voicemail full', 'Callers can’t leave messages'], ['BILL', 'Follow up with Priya', 'Lead going cold'], ['CHAT', '“Never mind, found someone”', 'Lost client'], ['TASK', 'Everything, urgent', 'Now']];
 const TINT = { CALL: '#fb7185', CHAT: '#c084fc', MAIL: '#a78bfa', TASK: '#fb923c', CAL: '#f472b6', BILL: '#fbbf24' };
@@ -6,11 +6,11 @@ const clamp = (v) => Math.min(1, Math.max(0, v));
 
 export function createShatter(canvas) {
   const g = canvas.getContext('2d'), art = document.createElement('canvas'), a = art.getContext('2d');
-  let W = 0, H = 0, dpr = 1, cells = [], rays = [], hit = [0, 0], shown = 0, was = 0;
+  let W = 0, H = 0, dpr = 1, cells = [], rays = [], hit = [0, 0], shown = 0, start = 0, began = 0, stage = 0;
   const born = [];
   let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const resize = () => {
-    W = canvas.clientWidth; H = canvas.clientHeight; dpr = Math.min(devicePixelRatio, W < 800 ? 1.5 : 2);
+    W = canvas.clientWidth; H = canvas.clientHeight; dpr = Math.min(devicePixelRatio, 1.5);
     canvas.width = art.width = W * dpr; canvas.height = art.height = H * dpr;
     // Shared, jittered polar grid around the impact point, so neighbouring shards fit exactly.
     seed = 5; hit = [W * 0.54, H * 0.54];
@@ -20,13 +20,17 @@ export function createShatter(canvas) {
     for (let i = 0; i < radii.length - 1; i++) for (let k = 0; k < N; k++) {
       const pts = [rays[i][k], rays[i + 1][k], rays[i + 1][(k + 1) % N], rays[i][(k + 1) % N]];
       const cx = pts.reduce((s, p) => s + p[0], 0) / 4, cy = pts.reduce((s, p) => s + p[1], 0) / 4;
-      cells.push({ pts, cx, cy, ring: i, spin: (rnd() - 0.5) * 2.6, push: 0.6 + rnd(), flip: rnd() * 5 });
+      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+      // Only the on-screen part of each shard is copied, which keeps the burst smooth.
+      const bx = Math.max(0, Math.min(...xs)), by = Math.max(0, Math.min(...ys)), bw = Math.min(W, Math.max(...xs)) - bx, bh = Math.min(H, Math.max(...ys)) - by;
+      if (bw <= 0 || bh <= 0) continue;
+      cells.push({ pts, cx, cy, bx, by, bw, bh, ring: i, spin: (rnd() - 0.5) * 2.6, push: 0.6 + rnd(), flip: rnd() * 5 });
     }
   };
   const box = (x, y, w, h, r, fill, stroke) => { a.beginPath(); a.roundRect(x, y, w, h, r); a.fillStyle = fill; a.fill(); if (stroke) { a.strokeStyle = stroke; a.lineWidth = 1.2; a.stroke(); } };
   const text = (s, x, y, size, color, weight = 600, align = 'left') => { a.font = `${weight} ${size}px 'Space Grotesk Variable', system-ui, sans-serif`; a.fillStyle = color; a.textAlign = align; a.fillText(s, x, y); };
 
-  const paint = (t, now) => {
+  const paint = (now) => {
     a.setTransform(dpr, 0, 0, dpr, 0, 0); a.clearRect(0, 0, W, H);
     const small = W < 800, pw = Math.min(W - 24, 860), ph = Math.min(H * (small ? 0.66 : 0.68), 560), px = (W - pw) / 2, py = H - ph - (small ? 20 : 34);
     const stress = clamp(shown / ITEMS.length);
@@ -55,16 +59,19 @@ export function createShatter(canvas) {
 
   const path = (c, pts) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); };
 
-  function draw(t, ms) {
+  function draw(ms) {
     if (!W || canvas.clientWidth !== W || canvas.clientHeight !== H) resize();
-    const want = Math.min(ITEMS.length, Math.floor(clamp(t / 0.5) * ITEMS.length) + 2);
-    while (shown < want) { born[shown] = ms; sfx.ping(shown); shown++; }
-    if (want < shown) shown = want;
-    const crack = clamp((t - 0.54) / 0.12), burst = clamp((t - 0.68) / 0.3);
-    if (t > 0.54 && was <= 0.54) sfx.crack();
-    if (t > 0.68 && was <= 0.68) sfx.shatter();
-    was = t;
-    paint(t, ms);
+    // One scroll brings the visitor here; the pile-up and the break then play on the clock.
+    if (!start) start = ms;
+    const run = ms - start;
+    const want = Math.min(ITEMS.length, Math.floor(clamp(run / 850) * ITEMS.length) + 3);
+    while (shown < want) { born[shown] = ms; shown++; }
+    if (!began && run > 1150) began = ms;
+    const since = began ? ms - began : 0;
+    const crack = clamp(since / 180), burst = clamp((since - 220) / 750);
+    if (began && stage < 1) { stage = 1; sfx.crack(); }
+    if (burst > 0 && stage < 2) { stage = 2; sfx.shatter(); }
+    if (burst === 0) paint(ms);
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     if (burst > 0) {
       // What is left behind once the noise is gone.
@@ -75,16 +82,16 @@ export function createShatter(canvas) {
       g.font = `italic 400 ${Math.min(W * 0.14, 110)}px 'Instrument Serif', Georgia, serif`; g.fillStyle = '#f2eefa'; g.fillText('All handled.', W / 2, H * 0.55);
       g.font = `500 ${W < 800 ? 14 : 18}px 'Space Grotesk Variable', system-ui`; g.fillStyle = '#b3a9c9'; g.fillText('Keep scrolling to see how.', W / 2, H * 0.55 + 46); g.globalAlpha = 1;
     }
-    const shake = t < 0.68 ? (clamp((t - 0.25) / 0.3) * 3 + crack * 7) : 0;
+    const shake = burst === 0 ? clamp((run - 500) / 600) * 2 + (began ? 6 : 0) : 0;
     const sx = Math.sin(ms / 23) * shake, sy = Math.cos(ms / 31) * shake;
     if (burst <= 0) g.drawImage(art, sx, sy, W, H);
     else if (burst < 1) for (const c of cells) {
-      const e = Math.pow(clamp(burst * 1.25 - c.ring * 0.04), 1.6); if (e >= 1) continue;
+      const e = 1 - Math.pow(1 - clamp(burst * 1.25 - c.ring * 0.04), 2.2); if (e >= 1) continue;
       const dx = c.cx - hit[0], dy = c.cy - hit[1], d = Math.hypot(dx, dy) || 1, z = 1 + e * c.push * 0.9;
       g.save(); g.globalAlpha = 1 - clamp((e - 0.55) / 0.45);
       g.translate(c.cx + (dx / d) * e * 520 * c.push, c.cy + (dy / d) * e * 380 * c.push + e * e * 260);
       g.rotate(e * c.spin); g.scale(z * Math.cos(e * c.flip * 0.5), z); g.translate(-c.cx, -c.cy);
-      path(g, c.pts); g.save(); g.clip(); g.drawImage(art, 0, 0, W, H); g.restore();
+      path(g, c.pts); g.save(); g.clip(); g.drawImage(art, c.bx * dpr, c.by * dpr, c.bw * dpr, c.bh * dpr, c.bx, c.by, c.bw, c.bh); g.restore();
       g.strokeStyle = `rgba(235,222,255,${0.85 - e * 0.5})`; g.lineWidth = 1; g.stroke(); g.restore();
     }
     if (crack > 0 && burst < 0.25) {
@@ -100,5 +107,5 @@ export function createShatter(canvas) {
     }
     return burst;
   }
-  return { draw, reset: () => { shown = 0; was = 0; } };
+  return { draw, reset: () => { shown = 0; start = 0; began = 0; stage = 0; } };
 }

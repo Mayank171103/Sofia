@@ -74,7 +74,7 @@ export async function createGuide(canvas, still) {
   // Per chapter: [x, y, scale] as fractions of the visible area. x/y are offsets from centre.
   const WIDE = [[0.25, -0.02, 1], [0.3, -0.2, 0.7], [-0.27, 0, 0.95], [0.38, 0.2, 0.42], [0.27, -0.03, 0.95], [0, 0.2, 0.62]];
   const TALL = [[0, 0.17, 0.7], [0.26, -0.3, 0.45], [0.27, 0.22, 0.42], [0.27, 0.23, 0.38], [0.27, 0.22, 0.42], [0, 0.18, 0.64]];
-  const goal = new THREE.Vector3(); let first = true;
+  const goal = new THREE.Vector3(); let first = true, last = 0;
   if (!still) { robot.position.set(0, -11, -6); robot.scale.setScalar(0.1); }
 
   const render = (t, chapter, calm) => {
@@ -82,7 +82,8 @@ export async function createGuide(canvas, still) {
     const vh = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z, vw = vh * camera.aspect;
     const [x, y, s] = (wide ? WIDE : TALL)[chapter];
     goal.set(x * vw, y * vh + Math.sin(t * 1.6) * 0.14, 0);
-    const k = still ? 1 : 0.06;
+    const dt = Math.min(0.1, t - last); last = t;
+    const k = still ? 1 : 1 - Math.exp(-dt * 4.5); // same glide speed at any frame rate
     if (first && !still) { robot.rotation.y = -6; first = false; }
     robot.position.lerp(goal, k);
     const size = s * (wide ? Math.min(1, camera.aspect / 1.55) : 0.85);

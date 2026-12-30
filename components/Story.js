@@ -4,8 +4,7 @@ import Link from 'next/link';
 import { createGuide } from './guide';
 import { createShatter } from './shatter';
 import Intro from './Intro';
-import SoundToggle from './SoundToggle';
-import { sfx } from '../lib/sound';
+import { sfx, unlockOnGesture } from '../lib/sound';
 
 // Sofia's lines, one per chapter.
 const LINES = [
@@ -26,14 +25,18 @@ const CONCEPTS = [
   ['homes', 'Keystone', 'Real estate'],
 ];
 // How much scrolling each chapter gets.
-const WEIGHT = [1, 2.8, 1.1, 1.5, 1.1, 0.9];
+const WEIGHT = [1, 1, 1, 1, 1, 0.5];
 const START = WEIGHT.map((_, i) => WEIGHT.slice(0, i).reduce((s, w) => s + w, 0));
-const SPAN = START.at(-1) + 0.55;
+const SPAN = START.at(-1) + 0.3;
+const HEIGHT = `${Math.round(SPAN * 68 + 100)}svh`; // about one scroll gesture per chapter
 
 export default function Story() {
   const root = useRef(null), canvas = useRef(null), glass = useRef(null), entered = useRef(false);
   const [live, setLive] = useState(false);
   const [now, setNow] = useState(0);
+  const [shown, setShown] = useState(false);
+
+  useEffect(unlockOnGesture, []);
 
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -52,9 +55,9 @@ export default function Story() {
         let i = START.length - 1; while (pos < START[i]) i--;
         const t = Math.min(1, (pos - START[i]) / WEIGHT[i]);
         el.style.setProperty('--t', t.toFixed(3));
-        if (i !== last) { if (last >= 0) { sfx.whoosh(); if (i === START.length - 1) sfx.chime(); } if (i !== 1) shatter.reset(); last = i; setNow(i); }
+        if (i !== last) { if (last >= 0 && i === START.length - 1) sfx.chime(); if (i !== 1) shatter.reset(); last = i; setNow(i); }
         if (box.bottom > 0) {
-          const broke = i === 1 && shatter.draw(t, ms) > 0.05;
+          const broke = i === 1 && shatter.draw(ms) > 0.05;
           if (i === 1) el.classList.toggle('broke', broke);
           if (entered.current) guide?.render(ms / 1000, i, broke);
         }
@@ -68,13 +71,12 @@ export default function Story() {
   const ch = (i, extra = '') => `ch ${extra} ${!live || now === i ? 'on' : ''}`;
   const go = (i) => {
     const el = root.current;
-    scrollTo({ top: el.offsetTop + ((START[i] + WEIGHT[i] * (i === 1 ? 0.45 : 0.3)) / SPAN) * (el.offsetHeight - innerHeight), behavior: 'smooth' });
+    scrollTo({ top: el.offsetTop + ((START[i] + WEIGHT[i] * 0.15) / SPAN) * (el.offsetHeight - innerHeight), behavior: 'smooth' });
   };
 
   return (
-    <section className={`story ${live ? 'live' : ''} at${now}`} ref={root} aria-label="How Sofia AI helps">
-      <Intro onEnter={() => { entered.current = true; }} />
-      <SoundToggle />
+    <section className={`story ${live ? 'live' : ''} ${shown ? 'entered' : ''} at${now}`} style={live ? { height: HEIGHT } : undefined} ref={root} aria-label="How Sofia AI helps">
+      <Intro onEnter={() => { entered.current = true; setShown(true); }} />
       <div className="stage">
         <div className="aurora" aria-hidden="true" />
         <canvas ref={canvas} aria-hidden="true" />
