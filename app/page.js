@@ -1,8 +1,7 @@
 import Link from 'next/link';
-import Hero from '../components/Hero';
+import Story from '../components/Story';
 import Workflow from '../components/Workflow';
 import Calculator from '../components/Calculator';
-import Answer from '../components/Answer';
 import { Cta } from '../components/Ui';
 import { SERVICES } from '../lib/site';
 import { meta } from '../lib/schema';
@@ -12,7 +11,7 @@ const STEPS = [['Free consultation', 'We learn about your business and where tim
 export default function Home() {
   return (
     <>
-      <Hero />
+      <Story />
       <ul className="marquee" aria-label="Built for">{['Law Firms', 'Clinics', 'Agencies', 'Real Estate', 'Local Businesses'].map((x) => <li key={x}>{x}</li>)}</ul>
       <section className="wrap">
         <p className="eyebrow">What we do</p>
@@ -31,7 +30,6 @@ export default function Home() {
       </section>
       <Workflow />
       <Calculator />
-      <Answer />
       <section className="wrap reveal">
         <p className="eyebrow">Why businesses choose us</p>
         <h2>Tailored solutions, not templates.</h2>
@@ -41,11 +39,6 @@ export default function Home() {
         <p className="eyebrow">How it works</p>
         <h2>From consultation to results.</h2>
         <ol className="grid steps">{STEPS.map(([t, d], i) => <li className="card" key={t}><span className="num">0{i + 1}</span><h3>{t}</h3><p>{d}</p></li>)}</ol>
-      </section>
-      <section className="wrap showcase reveal">
-        <h2>Like this website? We build them.</h2>
-        <p>3D scenes, scroll storytelling and fast, accessible pages, designed around your brand.</p>
-        <Link href="/services/website-apps" className="btn ghost">See website & app development</Link>
       </section>
       <Cta />
     </>
