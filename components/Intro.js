@@ -19,7 +19,7 @@ export default function Intro({ onEnter, onArrive, getTargets }) {
     document.documentElement.style.overflow = 'hidden';
     const c = canvas.current, g = c.getContext('2d'), dpr = Math.min(devicePixelRatio, 2);
     const W = (c.width = innerWidth * dpr), H = (c.height = innerHeight * dpr);
-    let raf, parts = [], start, goals = null, fallback;
+    let raf, parts = [], start, goals = null, began = 0, fallback;
     const img = new Image();
     img.onload = () => {
       // Sample the swirl mark (left part of the logo) into particle targets.
@@ -39,11 +39,13 @@ export default function Intro({ onEnter, onArrive, getTargets }) {
         start ??= ms; const run = ms - start, p = Math.min(1, run / 1600);
         setPct(Math.round(p * 100));
         // 0-1.6s the mark assembles, 1.9-3.1s the same particles travel out and become Sofia.
+        // Hold the logo until the 3D guide is ready (slow connections), then morph.
         if (run > 1900 && !goals) {
           const targets = getTargets(parts.length * 2) || [];
-          if (!targets.length) { enter(); arrive(); return; }
-          goals = targets.map((t, i) => ({ q: parts[(i * 7) % parts.length], x: t.x * dpr, y: t.y * dpr, color: t.color, d: Math.random() * 0.3 }));
-          enter();
+          if (targets.length) {
+            goals = targets.map((t, i) => ({ q: parts[(i * 7) % parts.length], x: t.x * dpr, y: t.y * dpr, color: t.color, d: Math.random() * 0.3 }));
+            began = ms; enter();
+          } else if (run > 4500) { enter(); arrive(); return; }
         }
         g.clearRect(0, 0, W, H);
         if (!goals) {
@@ -51,7 +53,7 @@ export default function Intro({ onEnter, onArrive, getTargets }) {
           for (const q of parts) { const [x, y] = at(q, ms, p); g.fillStyle = `hsl(${265 + q.h * 125} 90% 66%)`; g.beginPath(); g.arc(x, y, 2.2 * dpr, 0, 7); g.fill(); }
         } else {
           g.globalCompositeOperation = 'source-over';
-          const m = Math.min(1, (run - 1900) / 1200);
+          const m = Math.min(1, (ms - began) / 1200);
           for (const n of goals) {
             const u = Math.min(1, Math.max(0, (m - n.d) / (1 - n.d))), k = u * u * (3 - 2 * u), [x, y] = at(n.q, ms, 1);
             const arc = Math.sin(k * Math.PI) * (n.d - 0.15) * 260 * dpr;
@@ -67,7 +69,7 @@ export default function Intro({ onEnter, onArrive, getTargets }) {
     const skip = () => { enter(); arrive(); };
     img.onerror = skip;
     img.src = '/logo-sofia-ai.png';
-    fallback = setTimeout(() => !played && skip(), 5000);
+    fallback = setTimeout(() => !played && skip(), 6000);
     return () => { cancelAnimationFrame(raf); clearTimeout(fallback); document.documentElement.style.overflow = ''; };
   }, []);
 
