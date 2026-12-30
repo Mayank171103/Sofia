@@ -6,7 +6,7 @@ const clamp = (v) => Math.min(1, Math.max(0, v));
 
 export function createShatter(canvas) {
   const g = canvas.getContext('2d'), art = document.createElement('canvas'), a = art.getContext('2d');
-  let W = 0, H = 0, dpr = 1, cells = [], rays = [], hit = [0, 0], shown = 0, start = 0, began = 0, stage = 0;
+  let W = 0, H = 0, dpr = 1, cells = [], rays = [], hit = [0, 0], shown = 0, began = 0, stage = 0;
   const born = [];
   let chips = [], total = ITEMS.length;
   let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -62,19 +62,20 @@ export function createShatter(canvas) {
 
   const path = (c, pts) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); };
 
-  function draw(ms) {
+  function draw(t, ms) {
     if (!W || canvas.clientWidth !== W || canvas.clientHeight !== H) resize();
-    // One scroll brings the visitor here; the pile-up and the break then play on the clock.
-    if (!start) start = ms;
-    const run = ms - start;
-    const want = Math.min(total, Math.floor(clamp(run / 1300) * total) + 1);
-    while (shown < want) { born[shown] = ms; shown++; }
-    // 0-1.3s messages land, then they hold still to be read, then the glass gives way.
-    if (!began && run > 2500) began = ms;
-    const since = began ? ms - began : 0;
-    const crack = clamp(since / 420), fall = Math.max(0, since - 560) / 1000; // seconds since the glass let go
+    // Scrolling builds the pile (t 0-0.4) and spreads the cracks (0.48-0.6), so the visitor is
+    // always there for the break. The break itself plays on the clock: smooth, never frozen mid-air.
+    const want = Math.min(total, Math.floor(clamp(t / 0.4) * total) + 3);
+    while (shown < want) { born[shown] = ms - (want - shown - 1) * 60; shown++; }
+    if (want < shown && !began) shown = want;
+    if (!began && t > 0.62) began = ms;
+    if (began && t < 0.56) { began = 0; stage = 0; }
+    const crack = began ? 1 : clamp((t - 0.48) / 0.12);
+    const fall = began ? Math.max(0, ms - began - 220) / 1000 : 0; // a beat on the cracked glass, then it lets go
     const burst = clamp(fall / 1.9);
-    if (began && stage < 1) { stage = 1; sfx.crack(); }
+    if (crack > 0 && stage < 1) { stage = 1; sfx.crack(); }
+    if (crack === 0 && !began) stage = 0;
     if (burst > 0 && stage < 2) { stage = 2; sfx.shatter(); }
     if (fall === 0) paint(ms);
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
@@ -87,7 +88,7 @@ export function createShatter(canvas) {
       g.font = `italic 400 ${Math.min(W * 0.14, 110)}px 'Instrument Serif', Georgia, serif`; g.fillStyle = '#f2eefa'; g.fillText('All handled.', W / 2, H * 0.55);
       g.font = `500 ${W < 800 ? 14 : 18}px 'Space Grotesk Variable', system-ui`; g.fillStyle = '#b3a9c9'; g.fillText('Keep scrolling to see how.', W / 2, H * 0.55 + 46); g.globalAlpha = 1;
     }
-    const shake = began && fall === 0 ? 5 * (1 - crack) : 0; // a jolt on impact, then stillness
+    const shake = fall === 0 && crack > 0 && crack < 1 ? 5 * (1 - crack) : 0; // a jolt as the glass gives
     const sx = Math.sin(ms / 23) * shake, sy = Math.cos(ms / 31) * shake;
     if (fall === 0) g.drawImage(art, sx, sy, W, H);
     else if (burst < 1) {
@@ -127,5 +128,5 @@ export function createShatter(canvas) {
     }
     return fall;
   }
-  return { draw, reset: () => { shown = 0; start = 0; began = 0; stage = 0; } };
+  return { draw, reset: () => { shown = 0; began = 0; stage = 0; } };
 }

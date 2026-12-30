@@ -25,10 +25,10 @@ const CONCEPTS = [
   ['homes', 'Keystone', 'Real estate'],
 ];
 // How much scrolling each chapter gets.
-const WEIGHT = [1, 1, 1, 1, 1, 0.5];
+const WEIGHT = [1, 2.3, 1.1, 1.2, 1.1, 0.5]; // the busywork scene gets room to build, crack and break
 const START = WEIGHT.map((_, i) => WEIGHT.slice(0, i).reduce((s, w) => s + w, 0));
 const SPAN = START.at(-1) + 0.3;
-const HEIGHT = `${Math.round(SPAN * 68 + 100)}svh`; // about one scroll gesture per chapter
+const HEIGHT = `${Math.round(SPAN * 100 + 100)}svh`; // about one screen of scrolling per chapter
 
 export default function Story() {
   const root = useRef(null), canvas = useRef(null), glass = useRef(null), guideRef = useRef(null);
@@ -58,7 +58,7 @@ export default function Story() {
         el.style.setProperty('--t', t.toFixed(3));
         if (i !== last) { if (last >= 0 && i === START.length - 1) sfx.chime(); if (i !== 1) shatter.reset(); last = i; setNow(i); }
         if (box.bottom > 0) {
-          const broke = i === 1 && shatter.draw(ms) > 0;
+          const broke = i === 1 && shatter.draw(t, ms) > 0;
           if (i === 1) el.classList.toggle('broke', broke);
           guide?.render(ms / 1000, i, broke);
         }
@@ -72,7 +72,7 @@ export default function Story() {
   const ch = (i, extra = '') => `ch ${extra} ${!live || now === i ? 'on' : ''}`;
   const go = (i) => {
     const el = root.current;
-    scrollTo({ top: el.offsetTop + ((START[i] + WEIGHT[i] * 0.15) / SPAN) * (el.offsetHeight - innerHeight), behavior: 'smooth' });
+    scrollTo({ top: el.offsetTop + ((START[i] + WEIGHT[i] * (i === 1 ? 0.4 : 0.15)) / SPAN) * (el.offsetHeight - innerHeight), behavior: 'smooth' });
   };
 
   return (
