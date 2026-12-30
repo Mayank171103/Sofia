@@ -45,22 +45,30 @@ export default function Story() {
   }, []);
 
   useEffect(() => {
-    let guide, dead = false, raf = 0, last = -1;
+    let guide, dead = false, raf = 0, last = -1, lastT = -1, frame = 0, slot = null, size = '';
     const shatter = createShatter(glass.current);
     createGuide(canvas.current, !live).then((g) => { if (dead) g?.dispose(); else guide = guideRef.current = g; });
     const tick = (ms) => {
-      const el = root.current;
+      const el = root.current, stageEl = el.querySelector('.stage');
       if (live) {
         const box = el.getBoundingClientRect();
-        const pos = Math.min(SPAN - 0.001, Math.max(0, (-box.top / Math.max(1, box.height - innerHeight)) * SPAN));
+        const pos = Math.min(SPAN - 0.001, Math.max(0, (-box.top / Math.max(1, box.height - stageEl.offsetHeight)) * SPAN));
         let i = START.length - 1; while (pos < START[i]) i--;
         const t = Math.min(1, (pos - START[i]) / WEIGHT[i]);
-        el.style.setProperty('--t', t.toFixed(3));
+        if (t.toFixed(3) !== lastT) el.style.setProperty('--t', (lastT = t.toFixed(3)));
         if (i !== last) { if (last >= 0 && i === START.length - 1) sfx.chime(); if (i !== 1) shatter.reset(); last = i; setNow(i); }
+        // On upright screens Sofia is fitted into the space left between the header and the words.
+        const view = `${i}:${innerWidth}x${stageEl.offsetHeight}`;
+        if (view !== size || frame++ % 20 === 0) {
+          size = view;
+          const words = el.querySelectorAll('.ch')[i].firstElementChild;
+          const top = document.querySelector('.top').getBoundingClientRect().bottom + 6;
+          slot = innerWidth < stageEl.offsetHeight && words ? { top, bottom: words.parentElement.offsetTop + words.offsetTop - 8 } : null;
+        }
         if (box.bottom > 0) {
           const broke = i === 1 && shatter.draw(t, ms) > 0;
           if (i === 1) el.classList.toggle('broke', broke);
-          guide?.render(ms / 1000, i, broke);
+          if (i !== 1 || broke) guide?.render(ms / 1000, i, broke, slot); // hidden behind the pile otherwise
         }
       } else guide?.render(0, 0);
       raf = requestAnimationFrame(tick);
@@ -72,7 +80,7 @@ export default function Story() {
   const ch = (i, extra = '') => `ch ${extra} ${!live || now === i ? 'on' : ''}`;
   const go = (i) => {
     const el = root.current;
-    scrollTo({ top: el.offsetTop + ((START[i] + WEIGHT[i] * (i === 1 ? 0.4 : 0.15)) / SPAN) * (el.offsetHeight - innerHeight), behavior: 'smooth' });
+    scrollTo({ top: el.offsetTop + ((START[i] + WEIGHT[i] * (i === 1 ? 0.4 : 0.15)) / SPAN) * (el.offsetHeight - el.querySelector('.stage').offsetHeight), behavior: 'smooth' });
   };
 
   return (
@@ -82,6 +90,8 @@ export default function Story() {
         <div className="aurora" aria-hidden="true" />
         <canvas ref={canvas} aria-hidden="true" />
         {live && <p className="bubble" key={now} aria-hidden="true"><b>SOFIA</b>{LINES[now]}</p>}
+
+        <canvas className="glass" ref={glass} aria-hidden="true" />
 
         <div className={ch(0, 'left')}>
           <p className="eyebrow">AI-powered growth partner</p>
@@ -93,7 +103,6 @@ export default function Story() {
         <div className={ch(1, 'chaos')}>
           <h2>Drowning in <em>busywork?</em></h2>
           <ul>{NOISE.map((n) => <li key={n}>{n}</li>)}</ul>
-          <canvas className="glass" ref={glass} aria-hidden="true" />
         </div>
 
         <div className={ch(2, 'right')}>

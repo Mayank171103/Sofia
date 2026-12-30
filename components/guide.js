@@ -4,8 +4,8 @@ export async function createGuide(canvas, still) {
   const { MeshSurfaceSampler } = await import('three/examples/jsm/math/MeshSurfaceSampler.js');
   const { RoomEnvironment } = await import('three/examples/jsm/environments/RoomEnvironment.js');
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch { return null; }
-  const small = innerWidth < 800;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch { return null; }
+  const small = matchMedia('(pointer: coarse)').matches || innerWidth < 800; // phones and tablets get a lighter model
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -16,13 +16,21 @@ export async function createGuide(canvas, still) {
   const orange = new THREE.DirectionalLight('#fb923c', 3); orange.position.set(5, -1, 1);
   scene.add(violet, orange, new THREE.AmbientLight('#ffffff', 0.25));
 
-  const shell = new THREE.MeshPhysicalMaterial({ color: '#f1ecfb', roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.15 });
-  const dark = new THREE.MeshPhysicalMaterial({ color: '#12081f', roughness: 0.08, clearcoat: 1 });
-  const hairMat = new THREE.MeshPhysicalMaterial({ color: '#7c3aed', roughness: 0.3, clearcoat: 1, sheen: 1, sheenColor: '#fb923c' });
+  // Phones and tablets skip the costly gloss layers.
+  const paint = ({ clearcoat, clearcoatRoughness, sheen, sheenColor, ...basic }) => {
+    if (small) return new THREE.MeshStandardMaterial(basic);
+    const m = new THREE.MeshPhysicalMaterial(basic);
+    Object.assign(m, { clearcoat: clearcoat ?? 0, clearcoatRoughness: clearcoatRoughness ?? 0, sheen: sheen ?? 0 });
+    if (sheenColor) m.sheenColor.set(sheenColor);
+    return m;
+  };
+  const shell = paint({ color: '#f1ecfb', roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.15 });
+  const dark = paint({ color: '#12081f', roughness: 0.08, clearcoat: 1 });
+  const hairMat = paint({ color: '#7c3aed', roughness: 0.3, clearcoat: 1, sheen: 1, sheenColor: '#fb923c' });
   const glow = new THREE.MeshBasicMaterial({ color: '#ffb066', toneMapped: false });
   const eyeMat = new THREE.MeshBasicMaterial({ color: '#7df3ff', toneMapped: false });
   const add = (parent, geo, mat, pos, scale) => { const m = new THREE.Mesh(geo, mat); if (pos) m.position.set(...pos); if (scale) m.scale.set(...scale); parent.add(m); return m; };
-  const ball = (r) => new THREE.SphereGeometry(r, 64, 48);
+  const ball = (r) => new THREE.SphereGeometry(r, small ? 28 : 64, small ? 20 : 48);
 
   const robot = new THREE.Group(); scene.add(robot);
   const head = new THREE.Group(); head.position.y = 0.85; robot.add(head);
@@ -75,18 +83,28 @@ export async function createGuide(canvas, still) {
   // Per chapter: [x, y, scale] as fractions of the visible area. x/y are offsets from centre.
   const WIDE = [[0.25, -0.02, 1], [0.3, -0.2, 0.7], [-0.27, 0, 0.95], [0.38, 0.2, 0.42], [0.27, -0.03, 0.95], [0, 0.2, 0.62]];
   const TALL = [[0, 0.17, 0.7], [0.26, -0.3, 0.45], [0.27, 0.22, 0.42], [0.27, 0.23, 0.38], [0.27, 0.22, 0.42], [0, 0.18, 0.64]];
-  const goal = new THREE.Vector3(); let first = true, last = 0;
+  // Short sideways screens (phones in landscape) keep her clear of the words.
+  const SHORT = [[0.33, -0.06, 0.9], [0.36, -0.2, 0.6], [-0.3, -0.05, 0.85], [0.43, 0.2, 0.25], [0.35, -0.05, 0.8], [0.33, -0.06, 0.85]];
+  const goal = new THREE.Vector3(); let first = true, last = 0, room = null;
 
-  const render = (t, chapter, calm) => {
+  const render = (t, chapter, calm, slot = room) => {
+    room = slot;
     const worried = chapter === 1 && !calm;
     const vh = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z, vw = vh * camera.aspect;
-    const [x, y, s] = (wide ? WIDE : TALL)[chapter];
+    let [x, y, s] = (wide ? (h < 560 ? SHORT : WIDE) : TALL)[chapter];
+    let size = s * (wide ? Math.min(1, camera.aspect / 1.55) : 0.85);
+    if (!wide && slot && chapter !== 1) {
+      // Fit her (about 4.9 units tall, 4.4 wide) inside the free space; hide her if there is none.
+      const unit = h / vh, free = slot.bottom - slot.top;
+      size = free < 70 ? 0 : Math.min(free / (4.9 * unit), (w * (chapter === 0 || chapter === 5 ? 0.6 : 0.42)) / (4.4 * unit), 1);
+      x = chapter === 0 || chapter === 5 ? 0 : 0.24;
+      y = 0.5 - (slot.top + free / 2) / h + (0.15 * size) / vh;
+    }
     goal.set(x * vw, y * vh + Math.sin(t * 1.6) * 0.14, 0);
     const dt = Math.max(0, Math.min(0.1, t - last)); last = t;
     const k = still || first ? 1 : 1 - Math.exp(-dt * 4.5); // same glide speed at any frame rate
     first = false;
     robot.position.lerp(goal, k);
-    const size = s * (wide ? Math.min(1, camera.aspect / 1.55) : 0.85);
     robot.scale.setScalar(robot.scale.x + (size - robot.scale.x) * k);
     robot.rotation.y += (mx * 0.5 - x * 0.7 - robot.rotation.y) * k;
     head.rotation.x += (my * 0.35 - head.rotation.x) * k; head.rotation.y += (mx * 0.45 - head.rotation.y) * k;
