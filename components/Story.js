@@ -2,28 +2,36 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { createGuide } from './guide';
+import { createShatter } from './shatter';
+import Intro from './Intro';
+import SoundToggle from './SoundToggle';
+import { sfx } from '../lib/sound';
 
 // Sofia's lines, one per chapter.
 const LINES = [
   'Hi, I’m Sofia. Scroll and I’ll show you around.',
   'Oh no. Is this what your Monday looks like?',
   'Lead follow-up, reminders, data entry. I can take those.',
-  'Here are three concept sites, to show what we can design.',
+  'Go on, open one. These are working concept sites.',
   'When someone asks an AI, you want to be in the answer.',
   'Shall we talk? The first consultation is free.',
 ];
 const NAMES = ['Meet Sofia', 'The busywork', 'Automation', 'Websites & apps', 'SEO & GEO', 'Start'];
 const NOISE = ['Missed call', '“Are you open Saturday?”', 'Follow up with Priya', 'Copy lead into CRM', 'Send reminder', 'Reschedule request', '37 unread emails', 'Invoice overdue', 'Update the sheet', 'Same question, again', 'Approve leave', 'Weekly report due', 'New enquiry (3 days old)', 'Call back!'];
 const FLOW = [['Capture', 'Every enquiry lands in one place'], ['Reply', 'An instant, accurate first answer'], ['Book', 'Straight into your calendar'], ['Remind', 'Confirmations sent for you'], ['Report', 'Numbers without the spreadsheet']];
+// Working concept sites in /public/work.
 const CONCEPTS = [
-  ['law', 'Harbor & Vale', 'Law firm', 'Clear advice when it matters.', 'Book a consultation'],
-  ['clinic', 'Northlight', 'Clinic', 'Care that fits your day.', 'Request appointment'],
-  ['homes', 'Keystone', 'Real estate', 'Find the door that’s yours.', 'Schedule a viewing'],
+  ['law', 'Harbor & Vale', 'Law firm'],
+  ['clinic', 'Northlight', 'Dental clinic'],
+  ['homes', 'Keystone', 'Real estate'],
 ];
-const CRACKS = ['M50 50 L58 38 L55 26 L68 14 L71 0', 'M50 50 L66 52 L74 44 L88 47 L100 39', 'M50 50 L60 64 L57 77 L69 88 L66 100', 'M50 50 L42 66 L27 70 L22 86 L8 100', 'M50 50 L33 49 L25 57 L11 52 L0 61', 'M50 50 L40 36 L43 24 L28 17 L20 0', 'M58 38 L66 52 L60 64 L42 66 L33 49 L40 36 L58 38', 'M55 26 L74 44 L57 77 L27 70 L25 57 L43 24 L55 26'];
+// How much scrolling each chapter gets.
+const WEIGHT = [1, 2.8, 1.1, 1.5, 1.1, 0.9];
+const START = WEIGHT.map((_, i) => WEIGHT.slice(0, i).reduce((s, w) => s + w, 0));
+const SPAN = START.at(-1) + 0.55;
 
 export default function Story() {
-  const root = useRef(null), canvas = useRef(null);
+  const root = useRef(null), canvas = useRef(null), glass = useRef(null), entered = useRef(false);
   const [live, setLive] = useState(false);
   const [now, setNow] = useState(0);
 
@@ -34,17 +42,23 @@ export default function Story() {
 
   useEffect(() => {
     let guide, dead = false, raf = 0, last = -1;
+    const shatter = createShatter(glass.current);
     createGuide(canvas.current, !live).then((g) => { if (dead) g?.dispose(); else guide = g; });
     const tick = (ms) => {
       const el = root.current;
       if (live) {
         const box = el.getBoundingClientRect();
-        const pos = Math.min(NAMES.length - 0.001, Math.max(0, (-box.top / Math.max(1, box.height - innerHeight)) * (NAMES.length - 0.4)));
-        const i = Math.floor(pos);
-        el.style.setProperty('--t', (pos - i).toFixed(3));
-        if (i !== last) { last = i; setNow(i); }
-        if (box.bottom > 0) guide?.render(ms / 1000, i);
-      } else guide?.render(0, 0);
+        const pos = Math.min(SPAN - 0.001, Math.max(0, (-box.top / Math.max(1, box.height - innerHeight)) * SPAN));
+        let i = START.length - 1; while (pos < START[i]) i--;
+        const t = Math.min(1, (pos - START[i]) / WEIGHT[i]);
+        el.style.setProperty('--t', t.toFixed(3));
+        if (i !== last) { if (last >= 0) { sfx.whoosh(); if (i === START.length - 1) sfx.chime(); } if (i !== 1) shatter.reset(); last = i; setNow(i); }
+        if (box.bottom > 0) {
+          const broke = i === 1 && shatter.draw(t, ms) > 0.05;
+          if (i === 1) el.classList.toggle('broke', broke);
+          if (entered.current) guide?.render(ms / 1000, i, broke);
+        }
+      } else if (entered.current) guide?.render(0, 0);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -54,11 +68,13 @@ export default function Story() {
   const ch = (i, extra = '') => `ch ${extra} ${!live || now === i ? 'on' : ''}`;
   const go = (i) => {
     const el = root.current;
-    scrollTo({ top: el.offsetTop + ((i + 0.3) / (NAMES.length - 0.4)) * (el.offsetHeight - innerHeight), behavior: 'smooth' });
+    scrollTo({ top: el.offsetTop + ((START[i] + WEIGHT[i] * (i === 1 ? 0.45 : 0.3)) / SPAN) * (el.offsetHeight - innerHeight), behavior: 'smooth' });
   };
 
   return (
     <section className={`story ${live ? 'live' : ''} at${now}`} ref={root} aria-label="How Sofia AI helps">
+      <Intro onEnter={() => { entered.current = true; }} />
+      <SoundToggle />
       <div className="stage">
         <div className="aurora" aria-hidden="true" />
         <canvas ref={canvas} aria-hidden="true" />
@@ -73,8 +89,8 @@ export default function Story() {
 
         <div className={ch(1, 'chaos')}>
           <h2>Drowning in <em>busywork?</em></h2>
-          <ul>{NOISE.map((n, i) => <li key={n} style={{ '--n': i, '--x': ((i * 37) % 78) + 2, '--y': ((i * 53) % 62) + 22, '--r': ((i * 29) % 17) - 8 }}>{n}</li>)}</ul>
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{CRACKS.map((d) => <path key={d} d={d} vectorEffect="non-scaling-stroke" />)}</svg>
+          <ul>{NOISE.map((n) => <li key={n}>{n}</li>)}</ul>
+          <canvas className="glass" ref={glass} aria-hidden="true" />
         </div>
 
         <div className={ch(2, 'right')}>
@@ -87,10 +103,14 @@ export default function Story() {
         <div className={ch(3, 'wide')}>
           <p className="eyebrow">02 / Websites & apps</p>
           <h2>Sites people <em>remember.</em></h2>
-          <div className="concepts">{CONCEPTS.map(([k, name, type, head, cta], i) => (
-            <figure className={`mock ${k}`} key={k} style={{ '--n': i }}>
-              <div aria-hidden="true"><i /><small>{name}</small><strong>{head}</strong><span>{cta}</span></div>
-              <figcaption>Concept design · {type}</figcaption>
+          <div className="concepts">{CONCEPTS.map(([k, name, type], i) => (
+            <figure key={k} style={{ '--n': i }}>
+              <a className="shot" href={`/work/${k}/index.html`} target="_blank" rel="noopener">
+                <span className="bar" aria-hidden="true"><i /><i /><i /></span>
+                <span className="view"><img src={`/work/shots/${k}.jpg`} alt={`${name}: concept ${type.toLowerCase()} website`} loading="lazy" /></span>
+                <span className="open">Open live demo ↗</span>
+              </a>
+              <figcaption><b>{name}</b> Concept · {type}</figcaption>
             </figure>))}</div>
           <Link href="/services/website-apps" className="btn ghost">Website & app development</Link>
         </div>

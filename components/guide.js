@@ -75,25 +75,28 @@ export async function createGuide(canvas, still) {
   const WIDE = [[0.25, -0.02, 1], [0.3, -0.2, 0.7], [-0.27, 0, 0.95], [0.38, 0.2, 0.42], [0.27, -0.03, 0.95], [0, 0.2, 0.62]];
   const TALL = [[0, 0.17, 0.7], [0.26, -0.3, 0.45], [0.27, 0.22, 0.42], [0.27, 0.23, 0.38], [0.27, 0.22, 0.42], [0, 0.18, 0.64]];
   const goal = new THREE.Vector3(); let first = true;
+  if (!still) { robot.position.set(0, -11, -6); robot.scale.setScalar(0.1); }
 
-  const render = (t, chapter) => {
+  const render = (t, chapter, calm) => {
+    const worried = chapter === 1 && !calm;
     const vh = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z, vw = vh * camera.aspect;
     const [x, y, s] = (wide ? WIDE : TALL)[chapter];
     goal.set(x * vw, y * vh + Math.sin(t * 1.6) * 0.14, 0);
-    const k = first || still ? 1 : 0.07; first = false;
+    const k = still ? 1 : 0.06;
+    if (first && !still) { robot.rotation.y = -6; first = false; }
     robot.position.lerp(goal, k);
     const size = s * (wide ? Math.min(1, camera.aspect / 1.55) : 0.85);
     robot.scale.setScalar(robot.scale.x + (size - robot.scale.x) * k);
     robot.rotation.y += (mx * 0.5 - x * 0.7 - robot.rotation.y) * k;
     head.rotation.x += (my * 0.35 - head.rotation.x) * k; head.rotation.y += (mx * 0.45 - head.rotation.y) * k;
-    head.rotation.z += ((chapter === 1 ? Math.sin(t * 11) * 0.05 : Math.sin(t * 0.8) * 0.05) - head.rotation.z) * 0.2;
+    head.rotation.z += ((worried ? Math.sin(t * 11) * 0.05 : Math.sin(t * 0.8) * 0.05) - head.rotation.z) * 0.2;
     const blink = !still && t % 3.6 < 0.13 ? 0.12 : 1;
-    eyes.forEach((e, i) => { e.scale.y = blink * (chapter === 1 ? 1.35 : 1); e.rotation.z = chapter === 1 ? (i ? -0.35 : 0.35) : 0; });
-    smile.rotation.z = chapter === 1 ? 0 : Math.PI; smile.position.y = chapter === 1 ? -0.46 : -0.34;
-    eyeMat.color.set(chapter === 1 ? '#ff8a5c' : '#7df3ff');
+    eyes.forEach((e, i) => { e.scale.y = blink * (worried ? 1.35 : 1); e.rotation.z = worried ? (i ? -0.35 : 0.35) : 0; });
+    smile.rotation.z = worried ? 0 : Math.PI; smile.position.y = worried ? -0.46 : -0.34;
+    eyeMat.color.set(worried ? '#ff8a5c' : '#7df3ff');
     const wave = chapter === 0 || chapter === 5;
-    arms[1].rotation.z = wave ? 2.1 + Math.sin(t * 5) * 0.25 : chapter === 1 ? 2.4 : 0.1;
-    arms[0].rotation.z = chapter === 1 ? -2.4 : -0.1 - Math.sin(t * 1.3) * 0.08;
+    arms[1].rotation.z = wave ? 2.1 + Math.sin(t * 5) * 0.25 : worried ? 2.4 : 0.1;
+    arms[0].rotation.z = worried ? -2.4 : -0.1 - Math.sin(t * 1.3) * 0.08;
     tail.rotation.z = Math.sin(t * 2) * 0.05;
     ring.scale.setScalar(1 + Math.sin(t * 3) * 0.08);
     lineMat.opacity += ((chapter === 2 ? 0.55 : 0.12) - lineMat.opacity) * 0.05;

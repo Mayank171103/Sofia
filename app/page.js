@@ -11,6 +11,7 @@ const STEPS = [['Free consultation', 'We learn about your business and where tim
 export default function Home() {
   return (
     <>
+      <noscript><style>{'.intro{display:none}'}</style></noscript>
       <Story />
       <ul className="marquee" aria-label="Built for">{['Law Firms', 'Clinics', 'Agencies', 'Real Estate', 'Local Businesses'].map((x) => <li key={x}>{x}</li>)}</ul>
       <section className="wrap">
